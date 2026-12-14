@@ -9,8 +9,12 @@ const _0xf8caac=_0x1f5c;(function(_0xca19ec,_0x54e816){const _0x524ba7=_0x1f5c,_
     if (!/^https?:\/\//i.test(node)) return out;
     // lewati thumbnail, foto profil, musik, dll
     if (/thumb|cover|avatar|profile|preview|poster|icon|pfp|owner|author|music|audio|sound/i.test(key)) return out;
-    let host = '';
-    try { host = new URL(node).hostname; } catch (e) { return out; }
+    let host = '', uo;
+    try { uo = new URL(node); host = uo.hostname; } catch (e) { return out; }
+    // lewati host tidak valid, link beranda, dan situs downloader lain (bukan file media)
+    if (!/^[a-z0-9.-]+$/i.test(host) || host.indexOf('.') < 0) return out;
+    if (/snapsave|snapinsta|saveig|fastdl|igram\.|savefrom|sssinstagram/i.test(host)) return out;
+    if ((uo.pathname === '/' || uo.pathname === '') && !uo.search) return out;
     // lewati link halaman instagram.com (bukan file media)
     if (/(^|\.)instagram\.com$/i.test(host)) return out;
 
@@ -98,7 +102,7 @@ async function runInstagram(input, box) {
       items = json ? collectMediaUrls(json) : [];
       if (items.length) break;
       const why = json && (json.error || json.message || json.msg);
-      notes.push(src.name + ': HTTP ' + res.status + ' - ' + (why ? String(why) : txt.slice(0, 80).replace(/\s+/g, ' ')));
+      notes.push(src.name + ': HTTP ' + res.status + ' - ' + (why ? String(why) : txt.slice(0, 200).replace(/\s+/g, ' ')));
     } catch (e) {
       clearTimeout(timer);
       notes.push(src.name + ': ' + (e && e.name === 'AbortError' ? 'timeout' : (e && e.message) || 'gagal'));
