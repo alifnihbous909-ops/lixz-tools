@@ -52,6 +52,25 @@ function igEscape(s) {
   });
 }
 
+function igMediaFail(el, other) {
+  const src = el.getAttribute('src');
+  if (el.dataset.fb) {
+    const d = document.createElement('div');
+    d.style.cssText = 'padding:20px;text-align:center;color:#f59e0b;font-size:13px;';
+    d.textContent = 'Preview tidak bisa dimuat, tapi tombol Download tetap bisa dipakai.';
+    el.replaceWith(d);
+    return;
+  }
+  const n = document.createElement(other === 'video' ? 'video' : 'img');
+  n.dataset.fb = '1';
+  n.setAttribute('referrerpolicy', 'no-referrer');
+  n.style.cssText = 'width:100%;border-radius:8px;';
+  if (other === 'video') { n.controls = true; n.setAttribute('playsinline', ''); n.preload = 'metadata'; }
+  n.onerror = function () { igMediaFail(n, other); };
+  n.src = src;
+  el.replaceWith(n);
+}
+
 async function runInstagram(input, box) {
   let link = String(input || '').trim();
   if (!/instagram\.com/i.test(link)) {
@@ -104,8 +123,8 @@ async function runInstagram(input, box) {
     const u = igEscape(it.url);
     const kind = it.type === 'unknown' ? (isReel ? 'video' : 'image') : it.type;
     const media = kind === 'video'
-      ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:8px;" src="' + u + '" onerror="mediaFallback(this,\'image\')"></video>'
-      : '<img referrerpolicy="no-referrer" src="' + u + '" style="width:100%;border-radius:8px;" onerror="mediaFallback(this,\'video\')">';
+      ? '<video controls playsinline preload="metadata" referrerpolicy="no-referrer" style="width:100%;border-radius:8px;" src="' + u + '" onerror="igMediaFail(this,\'image\')"></video>'
+      : '<img referrerpolicy="no-referrer" src="' + u + '" style="width:100%;border-radius:8px;" onerror="igMediaFail(this,\'video\')">';
     return '<div class="result-box" style="margin-bottom:12px;">' + media +
       '<br><br><a href="' + u + '" target="_blank" rel="noreferrer" download style="text-decoration:none;">' +
       '<button class="v-btn" style="background:rgba(50,100,255,0.15);">Download' + (items.length > 1 ? ' ' + (i + 1) : '') + '</button></a></div>';
